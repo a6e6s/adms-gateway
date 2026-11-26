@@ -45,4 +45,10 @@ return [
         'zk_comm_key' => (int) env('ZK_COMM_KEY', 0),
     ],
 
+    'camera' => [
+        'subscribe_address' => env('CAMERA_SUBSCRIBE_ADDRESS'),
+        'http_port' => (int) env('CAMERA_HTTP_PORT', 8080),
+        'timeout_seconds' => (int) env('CAMERA_TIMEOUT_SECONDS', 5),
+    ],
+
 ];

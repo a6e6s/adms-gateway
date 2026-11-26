@@ -19,7 +19,7 @@ class AttendancePunch extends Model
     /** @use HasFactory<AttendancePunchFactory> */
     use HasFactory;
 
-    protected $fillable = ['company_id', 'device_id', 'attendance_upload_id', 'device_employee_id', 'pin', 'occurred_at_local', 'occurred_at_utc', 'timezone', 'time_quality', 'status_code', 'verification_code', 'work_code', 'raw_fields', 'deduplication_hash', 'identity_version', 'received_at', 'biotime_metadata'];
+    protected $fillable = ['company_id', 'device_id', 'attendance_upload_id', 'camera_event_id', 'device_employee_id', 'pin', 'occurred_at_local', 'occurred_at_utc', 'timezone', 'time_quality', 'status_code', 'verification_code', 'work_code', 'raw_fields', 'deduplication_hash', 'identity_version', 'received_at', 'biotime_metadata'];
 
     protected function casts(): array
     {
@@ -42,6 +42,12 @@ class AttendancePunch extends Model
     public function upload(): BelongsTo
     {
         return $this->belongsTo(AttendanceUpload::class, 'attendance_upload_id');
+    }
+
+    /** @return BelongsTo<CameraEvent, $this> */
+    public function cameraEvent(): BelongsTo
+    {
+        return $this->belongsTo(CameraEvent::class);
     }
 
     /** @return BelongsTo<DeviceEmployee, $this> */

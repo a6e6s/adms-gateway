@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Devices;
 
+use App\Enums\AttendanceStatus;
 use App\Filament\Resources\CompanyScopedResource;
 use App\Filament\Resources\Devices\Pages\ManageDevices;
 use App\Models\Company;
@@ -9,9 +10,11 @@ use App\Models\Device;
 use App\Models\User;
 use App\Services\Adms\DeviceCommandService;
 use App\Services\Adms\ZkDeviceClockReader;
+use App\Services\Camera\CameraSubscriptionClient;
 use App\Services\CompanyAccess;
 use BackedEnum;
 use Closure;
+use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -71,6 +74,25 @@ class DeviceResource extends CompanyScopedResource
                 TextInput::make('expected_ip')->label(__('filament/resources/devices.fields.expected_ip'))->nullable()->ip()->maxLength(45),
                 TextInput::make('timezone')->label(__('filament/resources/devices.fields.timezone'))->required()->rule('timezone')->default('UTC'),
                 TextInput::make('protocol_profile')->label(__('filament/resources/devices.fields.protocol_profile'))->required()->default('push-2.4-attlog-v1'),
+                TextInput::make('camera_device_id')->label(__('filament/resources/devices.fields.camera_device_id'))->nullable()->maxLength(64)->unique(ignoreRecord: true),
+                TextInput::make('camera_ip')->label(__('filament/resources/devices.fields.camera_ip'))->nullable()->ip()->maxLength(45),
+                TextInput::make('camera_username')->label(__('filament/resources/devices.fields.camera_username'))->nullable()->maxLength(64),
+                Select::make('camera_attendance_status')
+                    ->label(__('filament/resources/devices.fields.camera_attendance_status'))
+                    ->helperText(__('filament/resources/devices.fields.camera_attendance_status_help'))
+                    ->options(collect(AttendanceStatus::cases())
+                        ->mapWithKeys(fn (AttendanceStatus $status): array => [$status->value => AttendanceStatus::label($status->value)])
+                        ->all())
+                    ->placeholder(__('filament/resources/devices.fields.camera_attendance_status_placeholder'))
+                    ->nullable(),
+                TextInput::make('camera_retention_days')
+                    ->label(__('filament/resources/devices.fields.camera_retention_days'))
+                    ->helperText(__('filament/resources/devices.fields.camera_retention_days_help'))
+                    ->numeric()
+                    ->integer()
+                    ->minValue(1)
+                    ->maxValue(3650)
+                    ->placeholder(__('filament/resources/devices.fields.camera_retention_days_placeholder')),
                 Toggle::make('is_enabled')->label(__('filament/resources/devices.fields.is_enabled'))->required()->default(true),
             ]);
     }
@@ -137,12 +159,54 @@ class DeviceResource extends CompanyScopedResource
                             : $query->where(fn (Builder $query): Builder => $query->whereNull('last_seen_at')->orWhere('last_seen_at', '<', $onlineCutoff));
                     }),
             ], layout: FiltersLayout::AboveContent)
-            ->recordActions([EditAction::make()])
+            ->recordActions([EditAction::make(), self::subscribeCameraAction()])
             ->toolbarActions([
                 self::deviceCommandsBulkAction(),
                 self::attendanceBulkAction(forceResend: false),
                 self::attendanceBulkAction(forceResend: true),
             ]);
+    }
+
+    private static function subscribeCameraAction(): Action
+    {
+        return Action::make('subscribeCamera')
+            ->label(__('filament/resources/devices.actions.subscribe_camera'))
+            ->icon(Heroicon::OutlinedVideoCamera)
+            ->visible(fn (Device $record): bool => (auth()->user()?->isSuperAdmin() || (auth()->user()?->can('Update:Device') ?? false))
+                && $record->camera_device_id !== null
+                && $record->camera_ip !== null
+                && $record->camera_username !== null)
+            ->modalHeading(__('filament/resources/devices.actions.subscribe_camera_heading'))
+            ->modalDescription(__('filament/resources/devices.actions.subscribe_camera_description'))
+            ->schema([
+                TextInput::make('password')
+                    ->label(__('filament/resources/devices.actions.subscribe_camera_password'))
+                    ->password()
+                    ->revealable()
+                    ->required(),
+                TextInput::make('subscribe_address')
+                    ->label(__('filament/resources/devices.actions.subscribe_camera_address'))
+                    ->helperText(__('filament/resources/devices.actions.subscribe_camera_address_help'))
+                    ->url()
+                    ->required()
+                    ->default(fn (): string => (string) (config('services.camera.subscribe_address') ?: config('app.url'))),
+            ])
+            ->action(function (Device $record, array $data, CameraSubscriptionClient $camera): void {
+                try {
+                    $camera->subscribe($record, (string) $data['password'], (string) $data['subscribe_address']);
+
+                    Notification::make()
+                        ->title(__('filament/resources/devices.notifications.camera_subscribed'))
+                        ->success()
+                        ->send();
+                } catch (\RuntimeException $exception) {
+                    Notification::make()
+                        ->title(__('filament/resources/devices.notifications.camera_subscribe_failed'))
+                        ->body($exception->getMessage())
+                        ->danger()
+                        ->send();
+                }
+            });
     }
 
     private static function readDeviceClockBulkAction(): BulkAction

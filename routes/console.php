@@ -9,3 +9,4 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('app:recover-attendance-uploads')->everyMinute()->withoutOverlapping();
+Schedule::command('app:camera-prune-snapshots')->dailyAt('02:00')->withoutOverlapping();

@@ -25,6 +25,60 @@
     transform: rotate(45deg);
 }
 
+@keyframes camRotate {
+    to { transform: rotate(360deg); }
+}
+
+@keyframes camRotateReverse {
+    to { transform: rotate(-360deg); }
+}
+
+@keyframes camScan {
+    0% { transform: translateY(0); opacity: 0; }
+    10%, 90% { opacity: 1; }
+    50% { transform: translateY(160px); }
+    100% { transform: translateY(0); opacity: 0; }
+}
+
+@keyframes camFlow {
+    to { stroke-dashoffset: -48; }
+}
+
+@keyframes camPulse {
+    0%, 100% { opacity: 0.3; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.6); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .cam-spin,
+    .cam-spin-reverse {
+        transform-box: view-box;
+        transform-origin: 200px 200px;
+    }
+
+    .cam-spin {
+        animation: camRotate 28s linear infinite;
+    }
+
+    .cam-spin-reverse {
+        animation: camRotateReverse 18s linear infinite;
+    }
+
+    .cam-scan {
+        animation: camScan 3.2s ease-in-out infinite;
+    }
+
+    .cam-flow {
+        animation: camFlow 1.2s linear infinite;
+    }
+
+    .cam-pulse {
+        transform-box: fill-box;
+        transform-origin: center;
+        animation: camPulse 2.4s ease-in-out infinite;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     html:has([data-landing-page]) {
         scroll-behavior: smooth;

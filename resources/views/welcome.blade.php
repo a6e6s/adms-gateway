@@ -26,7 +26,7 @@
             <img src="{{ asset('images/jit-logo.png') }}" alt="شعار JIT" width="1380" height="502" class="h-6 w-auto sm:h-8">
         </a>
         <nav aria-label="القائمة الرئيسية" class="hidden items-center gap-5 text-sm lg:flex">
-            <a href="#features" class="hover:text-[#087f9f]">المميزات</a><a href="#workflow" class="hover:text-[#087f9f]">آلية العمل</a><a href="#about" class="hover:text-[#087f9f]">عن JIT</a><a href="#faq" class="hover:text-[#087f9f]">الأسئلة الشائعة</a><a href="{{ url('/docs/api') }}" class="hover:text-[#087f9f]">توثيق API</a>
+            <a href="#features" class="hover:text-[#087f9f]">المميزات</a><a href="#camera" class="hover:text-[#087f9f]">الحضور بالكاميرا</a><a href="#workflow" class="hover:text-[#087f9f]">آلية العمل</a><a href="#about" class="hover:text-[#087f9f]">عن JIT</a><a href="#faq" class="hover:text-[#087f9f]">الأسئلة الشائعة</a><a href="{{ url('/docs/api') }}" class="hover:text-[#087f9f]">توثيق API</a>
             <a href="{{ route('filament.admin.auth.login') }}" class="rounded-full bg-[#087f9f] px-5 py-3 font-semibold text-white hover:bg-[#071b31]">دخول المنصة ↗</a>
         </nav>
         <details class="relative w-10 shrink-0 lg:hidden">
@@ -35,6 +35,7 @@
             </summary>
             <nav aria-label="القائمة الرئيسية" class="fixed left-1 top-16 z-50 grid w-52 max-w-[calc(100vw-1rem)] gap-1 rounded-xl border border-slate-200 bg-white p-2 text-sm shadow-xl">
                 <a href="#features" class="rounded-lg px-4 py-3 hover:bg-slate-50">المميزات</a>
+                <a href="#camera" class="rounded-lg px-4 py-3 hover:bg-slate-50">الحضور بالكاميرا</a>
                 <a href="#workflow" class="rounded-lg px-4 py-3 hover:bg-slate-50">آلية العمل</a>
                 <a href="#about" class="rounded-lg px-4 py-3 hover:bg-slate-50">عن JIT</a>
                 <a href="#faq" class="rounded-lg px-4 py-3 hover:bg-slate-50">الأسئلة الشائعة</a>
@@ -77,6 +78,57 @@
             @foreach ([['جمع تلقائي من الأجهزة', 'استقبال سجلات الحضور من أجهزة ZKTeco المسجلة عبر بروتوكول ADMS / iClock PUSH، وربط كل جهاز بالشركة التابعة له.'], ['حفظ البيانات الأصلية', 'الاحتفاظ بمحتوى الإرسال الأصلي ووقت الاستلام وحالة المعالجة، لتسهيل المراجعة وتتبع مصدر كل سجل.'], ['الحد من تكرار السجلات', 'معالجة الإرسالات المتكررة دون إضافة بصمات مطابقة مرة أخرى، مع الاحتفاظ بإيصالات الإرسال للمراجعة.'], ['إدارة الموظفين والأجهزة', 'تنظيم الشركات والأجهزة والموظفين، وربط رقم الموظف على الجهاز بهويته في النظام.'], ['متابعة المعالجة والاستعادة', 'عرض السجلات المقبولة والمكررة والمرفوضة، وإعادة محاولة معالجة الإرسالات الفاشلة أو التي تحتوي على أخطاء.'], ['واجهة لتكامل الحضور', 'إتاحة قراءة معاملات الحضور عبر API بنمط BioTime، مع تصفية حسب الموظف والجهاز والفترة الزمنية.']] as [$title, $description])
                 <article data-reveal class="landing-card rounded-2xl border border-slate-200 bg-white p-7"><span class="mb-6 inline-flex h-12 w-12 items-center justify-center rounded-xl bg-[#eff9fc] text-[#087f9f]"><x-dynamic-component :component="['heroicon-o-signal', 'heroicon-o-circle-stack', 'heroicon-o-shield-check', 'heroicon-o-users', 'heroicon-o-arrow-path', 'heroicon-o-code-bracket'][$loop->index]" class="h-6 w-6" aria-hidden="true" /></span><h3 class="text-xl font-bold">{{ $title }}</h3><p class="mt-4 leading-8 text-slate-600">{{ $description }}</p></article>
             @endforeach
+        </div>
+    </section>
+    <section id="camera" class="relative scroll-mt-8 overflow-hidden bg-[#050f1e] text-white">
+        <div class="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(84,210,231,.07)_1px,transparent_1px),linear-gradient(90deg,rgba(84,210,231,.07)_1px,transparent_1px)] bg-[length:48px_48px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" aria-hidden="true"></div>
+        <div class="relative mx-auto grid max-w-7xl items-center gap-14 px-6 py-24 lg:grid-cols-2 lg:px-10">
+            <div data-reveal>
+                <p class="flex items-center gap-2 text-sm font-semibold text-[#54d2e7]"><span class="h-2 w-2 animate-pulse rounded-full bg-[#54d2e7]"></span> الحضور بالتعرف على الوجه</p>
+                <h2 class="mt-4 text-3xl leading-normal font-bold sm:text-4xl">كاميرات الوجه الذكية تسجل الحضور تلقائيًا</h2>
+                <p class="mt-6 leading-8 text-[#eff9fc]/75">تستقبل البوابة أحداث التحقق من الوجه من كاميرات X40Y، وتحوّل المطابقات المسموح بها إلى سجلات حضور، مع حفظ صورة كل حدث لمراجعتها.</p>
+                <ul class="mt-8 space-y-4 text-[#eff9fc]/85">
+                    <li class="flex gap-3"><x-heroicon-o-cpu-chip class="mt-1 h-5 w-5 shrink-0 text-[#54d2e7]" aria-hidden="true" /><span>المطابقة تتم داخل الكاميرا، والبوابة تسجل النتيجة التي يعلنها الجهاز.</span></li>
+                    <li class="flex gap-3"><x-heroicon-o-identification class="mt-1 h-5 w-5 shrink-0 text-[#54d2e7]" aria-hidden="true" /><span>تعريف الموظف برقم البطاقة، وإنشاؤه تلقائيًا عند أول حضور إن لم يكن موجودًا.</span></li>
+                    <li class="flex gap-3"><x-heroicon-o-photo class="mt-1 h-5 w-5 shrink-0 text-[#54d2e7]" aria-hidden="true" /><span>صورة كل حدث محفوظة على القرص، وتظهر في معاينة سجل الحضور.</span></li>
+                    <li class="flex gap-3"><x-heroicon-o-trash class="mt-1 h-5 w-5 shrink-0 text-[#54d2e7]" aria-hidden="true" /><span>احتفاظ بالصور لكل جهاز بالمدة التي تحددها، مع حذف تلقائي للقديم منها.</span></li>
+                </ul>
+            </div>
+            <div data-reveal class="mx-auto w-full max-w-lg">
+                <svg viewBox="0 0 480 400" role="img" aria-label="رسم متحرك: كاميرا وجه ترسل حدث مطابقة إلى بوابة ADMS ثم إلى سجل الحضور" class="h-auto w-full">
+                    <defs>
+                        <linearGradient id="camScanGradient" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#54d2e7" stop-opacity="0"/><stop offset=".5" stop-color="#54d2e7" stop-opacity=".9"/><stop offset="1" stop-color="#54d2e7" stop-opacity="0"/></linearGradient>
+                        <radialGradient id="camGlow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#087f9f" stop-opacity=".45"/><stop offset="1" stop-color="#087f9f" stop-opacity="0"/></radialGradient>
+                    </defs>
+                    <circle cx="200" cy="200" r="190" fill="url(#camGlow)"/>
+                    <circle cx="200" cy="200" r="150" fill="none" stroke="#1d6f86" stroke-opacity=".6" stroke-dasharray="6 10"/>
+                    <circle class="cam-spin" cx="200" cy="200" r="122" fill="none" stroke="#54d2e7" stroke-opacity=".45" stroke-width="2" stroke-dasharray="160 40 60 20"/>
+                    <circle class="cam-spin-reverse" cx="200" cy="200" r="96" fill="none" stroke="#b8edf5" stroke-opacity=".25" stroke-width="1.5" stroke-dasharray="3 9"/>
+                    <ellipse cx="200" cy="186" rx="58" ry="74" fill="#0b2a44" fill-opacity=".6" stroke="#b8edf5" stroke-width="2"/>
+                    <path d="M150 318 C160 262 240 262 250 318" fill="none" stroke="#b8edf5" stroke-width="2" stroke-opacity=".7"/>
+                    <circle cx="180" cy="178" r="4" fill="#54d2e7"/>
+                    <circle cx="220" cy="178" r="4" fill="#54d2e7"/>
+                    <path d="M200 190 L195 214 H205" fill="none" stroke="#b8edf5" stroke-opacity=".7" stroke-width="2"/>
+                    <path d="M183 232 Q200 243 217 232" fill="none" stroke="#54d2e7" stroke-width="2.5"/>
+                    <path d="M118 130 V104 H144 M256 104 H282 V130 M282 250 V276 H256 M144 276 H118 V250" fill="none" stroke="#54d2e7" stroke-width="3" stroke-linecap="round"/>
+                    <rect class="cam-scan" x="120" y="104" width="160" height="6" fill="url(#camScanGradient)"/>
+                    <path class="cam-flow" d="M282 190 H360" fill="none" stroke="#54d2e7" stroke-width="2" stroke-dasharray="4 8"/>
+                    <rect x="304" y="96" width="92" height="28" rx="14" fill="#054d3b" stroke="#34d399"/>
+                    <text x="350" y="115" text-anchor="middle" fill="#a7f3d0" font-size="12" font-weight="700" letter-spacing="1">MATCH</text>
+                    <rect x="360" y="150" width="104" height="80" rx="14" fill="#0b2a44" stroke="#54d2e7" stroke-width="1.5"/>
+                    <text x="412" y="184" text-anchor="middle" fill="#ffffff" font-size="16" font-weight="700">ADMS</text>
+                    <text x="412" y="204" text-anchor="middle" fill="#b8edf5" font-size="10" letter-spacing="3">GATEWAY</text>
+                    <path class="cam-flow" d="M412 230 V290" fill="none" stroke="#54d2e7" stroke-width="2" stroke-dasharray="4 8"/>
+                    <rect x="352" y="290" width="120" height="58" rx="14" fill="#087f9f" fill-opacity=".25" stroke="#54d2e7"/>
+                    <text x="412" y="314" text-anchor="middle" fill="#b8edf5" font-size="10" letter-spacing="3">PUNCH</text>
+                    <text x="412" y="334" text-anchor="middle" fill="#ffffff" font-size="14" font-weight="700">حضور</text>
+                    <circle class="cam-pulse" cx="48" cy="70" r="4" fill="#54d2e7"/>
+                    <circle class="cam-pulse" cx="430" cy="40" r="4" fill="#54d2e7" style="animation-delay:-1s"/>
+                    <circle class="cam-pulse" cx="60" cy="330" r="4" fill="#54d2e7" style="animation-delay:-1.8s"/>
+                    <circle class="cam-pulse" cx="120" cy="372" r="3" fill="#b8edf5" style="animation-delay:-.6s"/>
+                    <text x="24" y="390" fill="#b8edf5" font-size="11" letter-spacing="2" opacity=".7">FACE VERIFY · LIVE</text>
+                </svg>
+            </div>
         </div>
     </section>
     <section id="workflow" class="scroll-mt-8 bg-[#071b31] text-white">

@@ -6,6 +6,7 @@ use App\Filament\Resources\DiscoveredDevices\Pages\ManageDiscoveredDevices;
 use App\Models\Company;
 use App\Models\Device;
 use App\Models\DiscoveredDevice;
+use App\Services\Camera\RecordCameraEvent;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
@@ -120,6 +121,7 @@ class DiscoveredDeviceResource extends Resource
                                 'protocol_profile' => 'push-2.4-attlog-v1',
                                 'push_version' => $discovery->push_version,
                                 'device_type' => $discovery->device_type,
+                                'camera_device_id' => $discovery->device_type === RecordCameraEvent::DISCOVERED_DEVICE_TYPE ? $discovery->serial_number : null,
                                 'is_enabled' => false,
                             ]);
                         });

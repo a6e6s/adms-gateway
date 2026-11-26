@@ -13,7 +13,7 @@ class Device extends Model
     /** @use HasFactory<DeviceFactory> */
     use HasFactory;
 
-    protected $fillable = ['company_id', 'serial_number', 'name', 'location', 'expected_ip', 'timezone', 'protocol_profile', 'push_version', 'device_type', 'is_enabled', 'last_seen_ip', 'attlog_stamp'];
+    protected $fillable = ['company_id', 'serial_number', 'name', 'location', 'expected_ip', 'timezone', 'protocol_profile', 'push_version', 'device_type', 'is_enabled', 'last_seen_ip', 'attlog_stamp', 'camera_device_id', 'camera_ip', 'camera_username', 'camera_attendance_status', 'camera_retention_days'];
 
     protected function casts(): array
     {

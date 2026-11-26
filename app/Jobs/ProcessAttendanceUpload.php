@@ -6,9 +6,9 @@ use App\Models\AttendancePunch;
 use App\Models\AttendanceUpload;
 use App\Models\DeviceCommand;
 use App\Models\DeviceEmployee;
-use App\Models\Employee;
 use App\Services\Adms\AttendanceIdentity;
 use App\Services\Adms\AttendancePayloadParser;
+use App\Services\Adms\DeviceEmployeeProvisioner;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Collection;
@@ -31,7 +31,7 @@ class ProcessAttendanceUpload implements ShouldQueue
     /**
      * Execute the job.
      */
-    public function handle(AttendancePayloadParser $parser, AttendanceIdentity $identity): void
+    public function handle(AttendancePayloadParser $parser, AttendanceIdentity $identity, DeviceEmployeeProvisioner $provisioner): void
     {
         $token = (string) Str::uuid();
         $claimed = AttendanceUpload::query()->whereKey($this->uploadId)
@@ -92,14 +92,14 @@ class ProcessAttendanceUpload implements ShouldQueue
 
                 $chunk[] = $row;
                 if (count($chunk) >= 200) {
-                    $this->processChunk($upload, $token, $chunk, $identity, $deviceEmployees, $errors);
+                    $this->processChunk($upload, $token, $chunk, $identity, $provisioner, $deviceEmployees, $errors);
                     $upload->refresh();
                     $chunk = [];
                 }
             }
 
             if ($chunk !== []) {
-                $this->processChunk($upload, $token, $chunk, $identity, $deviceEmployees, $errors);
+                $this->processChunk($upload, $token, $chunk, $identity, $provisioner, $deviceEmployees, $errors);
                 $upload->refresh();
             }
 
@@ -135,9 +135,9 @@ class ProcessAttendanceUpload implements ShouldQueue
      * @param  Collection<string, DeviceEmployee>  $deviceEmployees
      * @param  list<array{line: int, error: string}>  $errors
      */
-    private function processChunk(AttendanceUpload $upload, string $token, array $rows, AttendanceIdentity $identity, $deviceEmployees, array &$errors): void
+    private function processChunk(AttendanceUpload $upload, string $token, array $rows, AttendanceIdentity $identity, DeviceEmployeeProvisioner $provisioner, $deviceEmployees, array &$errors): void
     {
-        DB::transaction(function () use ($upload, $token, $rows, $identity, $deviceEmployees, &$errors): void {
+        DB::transaction(function () use ($upload, $token, $rows, $identity, $provisioner, $deviceEmployees, &$errors): void {
             $lockedUpload = AttendanceUpload::query()->whereKey($upload->id)->lockForUpdate()->firstOrFail();
             if ($lockedUpload->processing_token !== $token) {
                 return;
@@ -164,33 +164,8 @@ class ProcessAttendanceUpload implements ShouldQueue
                 $deviceEmployee = $deviceEmployees->get($fields[0]);
 
                 if ($deviceEmployee === null) {
-                    $employee = Employee::query()->firstOrCreate(
-                        [
-                            'company_id' => $upload->company_id,
-                            'employee_number' => $fields[0],
-                        ],
-                        [
-                            'name' => "Device PIN {$fields[0]}",
-                            'is_active' => true,
-                        ],
-                    );
-                    $deviceEmployee = DeviceEmployee::query()->firstOrCreate(
-                        [
-                            'device_id' => $upload->device_id,
-                            'pin' => $fields[0],
-                        ],
-                        ['employee_id' => $employee->id],
-                    );
+                    $deviceEmployee = $provisioner->provision($upload->company_id, $upload->device_id, $fields[0]);
                     $deviceEmployees->put($fields[0], $deviceEmployee);
-
-                    AttendancePunch::query()
-                        ->where('device_id', $upload->device_id)
-                        ->where('pin', $fields[0])
-                        ->whereNull('device_employee_id')
-                        ->update([
-                            'device_employee_id' => $deviceEmployee->id,
-                            'updated_at' => now(),
-                        ]);
                 }
 
                 $occurredAt = new \DateTimeImmutable($fields[1], new \DateTimeZone($upload->device_timezone));

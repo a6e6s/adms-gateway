@@ -47,6 +47,14 @@ return [
             'report' => false,
         ],
 
+        'camera_snapshots' => [
+            'driver' => 'local',
+            'root' => storage_path('app/private/camera-snapshots'),
+            'visibility' => 'private',
+            'throw' => false,
+            'report' => false,
+        ],
+
         's3' => [
             'driver' => 's3',
             'key' => env('AWS_ACCESS_KEY_ID'),

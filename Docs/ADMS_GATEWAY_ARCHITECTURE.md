@@ -64,6 +64,7 @@ If the business means 200 decimal MB, the limit is approximately 190.7MiB. Confi
 - User synchronization does not imply portable fingerprint/face templates across device algorithms.
 - Local access decisions and emergency door behavior remain device/controller responsibilities. Polling is unsuitable for a guaranteed immediate safety-critical unlock.
 - UDP/TCP SDK polling, typically associated with a separate legacy device integration, is outside this HTTP push receiver.
+- Face-recognition camera event pushes (`/Subscribe/*`) are a separate profile described in section 5.7. The camera performs the face match; the gateway records device-reported allowed matches as punches.
 - A BioTime-compatible REST API, database schema, or UI is not implied by implementing iClock routes.
 
 ZKTeco publishes PUSH SDK as an integration family. Its device documentation also distinguishes access-control PUSH from time-attendance PUSH, including devices supporting conversion. Therefore, model/firmware support must be certified rather than inferred from the ZKTeco or OEM brand alone. [PUSH SDK](https://www.zkteco.com/en/PUSHSDK), [SC800 vendor datasheet](https://zkteco.eu/sites/default/files/content/downloads/sc800_datasheet_zkteco_europe_1.pdf).
@@ -275,6 +276,25 @@ These demonstrate correlation only. Parse the certified format, including multip
 11. Unsupported but approved upload types may be durably quarantined under an explicit custody policy. If their bytes cannot be retained safely, reject without success.
 
 Acknowledging a durably quarantined upload transfers responsibility from the device to the gateway. The quarantine UI, alarms, replay process, and retention policy are therefore required production features, not optional debugging conveniences.
+
+### 5.7 Face-recognition camera event profile
+
+This profile covers X40Y-family face cameras, which push verification and snapshot events over HTTP. It is separate from the iClock attendance dialect in sections 5.3–5.6.
+
+| Item | Current implementation |
+| --- | --- |
+| Direction | Camera → gateway push. The gateway can also send commands to the camera on its LAN (`POST http://<camera>:8080/action/<Operator>`, Basic auth), but events are not pulled. |
+| Subscription | Gateway registers its push address through the camera action API. The address comes from `CAMERA_SUBSCRIBE_ADDRESS` and must map to the application root. |
+| Routes | `/Subscribe/Verify`, `/Subscribe/Snap`, `/Subscribe/heartbeat`. |
+| Body | JSON with `operator`, an `info` object, and a top-level `SanpPic` (base64 JPEG). Older firmware may nest `SanpPic` under `info`; both are accepted. |
+| Attendance | Only `VerifyStatus` 1 becomes an attendance punch. The camera does not send check-in or check-out, so the device's `camera_attendance_status` is applied to each punch. |
+| Identity | Employee PIN is `IdCard`, falling back to `PersonID`. Unknown PINs are provisioned through the shared `DeviceEmployeeProvisioner`. |
+| Deduplication | `payload_sha256` (unique) is the SHA-256 of the raw body, before any trimming. Replays after a reconnect are idempotent. |
+| Image custody | The base64 image is decoded to `camera_snapshots/<Y-m-d>/<hash>.jpg` on a private disk. The stored raw payload keeps `stored:<path>` in place of the image. Rows received before this change have no file. |
+| Retention | Per-device `camera_retention_days`. The daily `app:camera-prune-snapshots` job (02:00) deletes older `camera_events` rows and their files. Punches are kept, and their `camera_event_id` is nulled. Events without a device are not pruned. |
+| Access | Snapshots are served only through `GET /camera-snapshots/{cameraEvent}`, behind authentication and company scope. |
+
+Camera events use at-least-once delivery from the device. The gateway accepts a replay only once, and a punch is identified by device, PIN, and local occurrence time. The current design uses the database directly and does not yet have the durable outbox from section 6, so it is a local-deployment profile until those phases are built.
 
 ## 6. Durable acceptance and asynchronous ingestion
 

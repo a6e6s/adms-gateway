@@ -83,6 +83,22 @@ it('registers a discovered serial as disabled and accepts attendance only after 
     $this->assertDatabaseHas('attendance_punches', ['device_id' => $device->id, 'pin' => '0012']);
 });
 
+it('links a registered AI camera by its camera device id', function () {
+    $user = User::factory()->create();
+    $user->assignRole(Role::create(['name' => 'super_admin', 'guard_name' => 'web']));
+    $company = Company::factory()->create();
+    $camera = DiscoveredDevice::factory()->create(['serial_number' => '1028247', 'device_type' => 'AI Camera']);
+    $this->actingAs($user);
+
+    Livewire::test(ManageDiscoveredDevices::class)
+        ->callAction(TestAction::make('register')->table($camera), data: [
+            'company_id' => $company->id, 'name' => 'Camera gate', 'timezone' => 'Asia/Riyadh',
+        ])
+        ->assertHasNoFormErrors();
+
+    expect(Device::query()->where('serial_number', '1028247')->value('camera_device_id'))->toBe('1028247');
+});
+
 it('rejects registration into an inactive company', function () {
     $user = User::factory()->create();
     $user->assignRole(Role::create(['name' => 'super_admin', 'guard_name' => 'web']));

@@ -6,9 +6,14 @@ use App\Enums\AttendanceStatus;
 use App\Filament\Resources\AttendancePunches\Pages\ManageAttendancePunches;
 use App\Filament\Resources\CompanyScopedResource;
 use App\Models\AttendancePunch;
+use App\Services\Camera\CameraSnapshotStorage;
 use App\Services\CompanyAccess;
 use BackedEnum;
+use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
+use Filament\Infolists\Components\ImageEntry;
+use Filament\Infolists\Components\TextEntry;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -69,7 +74,7 @@ class AttendancePunchResource extends CompanyScopedResource
                 TextColumn::make('timezone')->label(__('filament/resources/attendance-punches.columns.timezone')),
                 TextColumn::make('received_at')->label(__('filament/resources/attendance-punches.columns.received_at'))->dateTime()->sortable(),
             ])
-            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['device', 'employee']))
+            ->modifyQueryUsing(fn (Builder $query): Builder => $query->with(['device', 'employee', 'cameraEvent']))
             ->filters([
                 SelectFilter::make('company_id')
                     ->label(__('filament/resources/attendance-punches.filters.company'))
@@ -120,7 +125,47 @@ class AttendancePunchResource extends CompanyScopedResource
                         ->when($data['from'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('occurred_at_local', '>=', $date))
                         ->when($data['until'] ?? null, fn (Builder $query, string $date): Builder => $query->whereDate('occurred_at_local', '<=', $date))),
             ], layout: FiltersLayout::AboveContent)
-            ->recordActions([])
+            ->recordActions([
+                ViewAction::make()
+                    ->label(__('filament/resources/attendance-punches.preview.action'))
+                    ->modalHeading(__('filament/resources/attendance-punches.preview.heading'))
+                    ->schema([
+                        ImageEntry::make('snapshot')
+                            ->label(__('filament/resources/attendance-punches.preview.snapshot'))
+                            ->state(fn (AttendancePunch $record): ?string => $record->cameraEvent === null
+                                ? null
+                                : app(CameraSnapshotStorage::class)->url($record->cameraEvent))
+                            ->placeholder(__('filament/resources/attendance-punches.preview.no_snapshot'))
+                            ->imageHeight('24rem')
+                            ->columnSpanFull(),
+                        Section::make(__('filament/resources/attendance-punches.preview.punch'))
+                            ->columns(2)
+                            ->schema([
+                                TextEntry::make('occurred_at_local')->label(__('filament/resources/attendance-punches.columns.device_time')),
+                                TextEntry::make('pin')->label(__('filament/resources/attendance-punches.columns.pin')),
+                                TextEntry::make('employee.name')->label(__('filament/resources/attendance-punches.columns.employee'))->placeholder(__('filament.common.unmapped')),
+                                TextEntry::make('device.serial_number')->label(__('filament/resources/attendance-punches.columns.device')),
+                                TextEntry::make('status_code')->label(__('filament/resources/attendance-punches.columns.status'))->formatStateUsing(fn (?string $state): string => AttendanceStatus::label($state)),
+                                TextEntry::make('verification_code')->label(__('filament/resources/attendance-punches.columns.verification_code'))->placeholder('-'),
+                                TextEntry::make('timezone')->label(__('filament/resources/attendance-punches.columns.timezone')),
+                                TextEntry::make('received_at')->label(__('filament/resources/attendance-punches.columns.received_at'))->dateTime(),
+                            ]),
+                        Section::make(__('filament/resources/attendance-punches.preview.camera'))
+                            ->columns(2)
+                            ->schema([
+                                TextEntry::make('cameraEvent.operator')->label(__('filament/resources/attendance-punches.preview.operator'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.status')->label(__('filament/resources/attendance-punches.preview.event_status'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.verify_status')->label(__('filament/resources/attendance-punches.preview.verify_status'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.similarity')->label(__('filament/resources/attendance-punches.preview.similarity'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.person_name')->label(__('filament/resources/attendance-punches.preview.person_name'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.person_id')->label(__('filament/resources/attendance-punches.preview.person_id'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.camera_device_id')->label(__('filament/resources/attendance-punches.preview.camera_device_id'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.source_ip')->label(__('filament/resources/attendance-punches.preview.source_ip'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.device_created_at')->label(__('filament/resources/attendance-punches.preview.camera_time'))->placeholder('-'),
+                                TextEntry::make('cameraEvent.snapshot_path')->label(__('filament/resources/attendance-punches.preview.stored_file'))->placeholder(__('filament/resources/attendance-punches.preview.no_snapshot')),
+                            ]),
+                    ]),
+            ])
             ->toolbarActions([]);
     }
 

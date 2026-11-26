@@ -248,6 +248,34 @@ These endpoints serve terminal traffic and return protocol-oriented plain text.
 
 Devices normally identify themselves with `SN`. The initialization response includes the device's retained `ATTLOGStamp`, or `None` when no stamp has been retained. Attendance stamps are opaque device values, not a guaranteed chronological cursor.
 
+### Camera HTTP events
+
+The AI face camera pushes JSON events to the gateway after the operator subscribes it from the device's Filament record action (or the camera's browser tab). Each push is acknowledged with `{"code":200,"desc":"OK"}`. Invalid JSON returns 400.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| POST | `/Subscribe/heartbeat` | Updates the matching device's `last_seen_at` and `last_seen_ip` |
+| POST | `/Subscribe/Verify` | Stores the face verification event; `VerifyStatus` 1 creates an attendance punch |
+| POST | `/Subscribe/Snap` | Stores the snapshot event without creating a punch |
+
+Events are stored in `camera_events`, deduplicated by the SHA-256 of the raw body, so camera replays are acknowledged without duplicate rows or punches. Heartbeats are not stored as event rows. The camera must be linked to a device through its `camera_device_id`; unknown cameras are stored with status `unknown_device`.
+
+The camera sends the face image as a top-level base64 `SanpPic` field in Verify and Snap events. The gateway writes it to disk and keeps only a reference:
+
+- Files are stored in `storage/app/private/camera-snapshots/YYYY-MM-DD/<payload-sha256>.jpg`, one folder per day. The path is saved in `camera_events.snapshot_path`.
+- `camera_events.raw_payload` keeps the body with `SanpPic` replaced by `stored:<path>`, so the database does not hold the image.
+- Images are served by `GET /camera-snapshots/{cameraEvent}` (authenticated). Users only receive images for events of their own companies.
+- Attendance punches have a Preview action that shows the image with the punch and camera details. Punches whose image was not stored show a placeholder.
+
+Each device has a `camera_attendance_status` (check-in, check-out, or another status code). The camera does not send this, so the gateway applies it to each punch it creates. The punch PIN is the card number (`IdCard`), falling back to `PersonID`. Unknown PINs create an employee through the shared `DeviceEmployeeProvisioner`.
+
+Retention is set per device with `camera_retention_days` (blank keeps everything). `app:camera-prune-snapshots` runs daily at 02:00 and deletes the camera events and image files older than each device's retention, then removes empty day folders. Punches are kept, and their `camera_event_id` becomes null. Events from unknown cameras are not pruned.
+
+Camera events and images are only produced if the camera can reach the gateway at `CAMERA_SUBSCRIBE_ADDRESS` (for example `http://<gateway-ip>:8000`). That address must map to the application root.
+
+The gateway calls the camera's `action/Subscribe` endpoint over LAN HTTP (port 8080, Basic auth). The camera password is requested per action and is not stored.
+
+
 The current controller limits attendance bodies to 1 MiB and command-result bodies to 16 KiB. Unsupported tables and encoded/chunked uploads are rejected by the implemented boundary. `OPTIONS` acknowledgement does not mean the options body is retained as an attendance receipt.
 
 Successful attendance acceptance returns `OK` after the receipt transaction commits. It does not mean every row has already been parsed or that all rows are valid.
